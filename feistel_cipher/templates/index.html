@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherForge — Block Cipher Encryption</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="hdr-left">
+    <div class="hdr-title">⬡ CipherForge v1.0<span class="cursor-blink"></span></div>
+    <div class="hdr-subtitle">// Custom Feistel Network · CBC &amp; CTR Mode · 4 Crypto Functions · Zero Dependencies</div>
+  </div>
+  <div class="hdr-badges">
+    <span class="badge b-acid">Feistel 64-bit</span>
+    <span class="badge b-acid">16 Rounds</span>
+    <span class="badge b-cyan">CBC Mode</span>
+    <span class="badge b-cyan">CTR Mode</span>
+    <span class="badge b-amber">PKCS7 Padding</span>
+    <span class="badge b-amber">Flask + Python</span>
+  </div>
+</header>
+
+<!-- ═══ TABS ═══ -->
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="text">📝&nbsp; Text</button>
+  <button class="tab-btn"        data-tab="file">📄&nbsp; File .txt</button>
+  <button class="tab-btn"        data-tab="image">🖼&nbsp; Image</button>
+  <button class="tab-btn"        data-tab="decrypt">🔓&nbsp; Decrypt</button>
+  <button class="tab-btn"        data-tab="docs">📖&nbsp; Dokumentasi</button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB: TEXT ENCRYPT
+═══════════════════════════════════════════ -->
+<div class="panel active" id="panel-text">
+
+  <div class="grid-2">
+    <!-- Key -->
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> KUNCI ENKRIPSI</div>
+      <div class="fld">
+        <label class="lbl">Master Key <span>(hex atau string)</span></label>
+        <div class="key-row">
+          <input type="password" id="enc-text-key" autocomplete="off">
+          <button class="btn btn-ghost" onclick="toggleKeyVisibility('enc-text-key','ev-t')" id="ev-t" title="Tampilkan kunci">👁</button>
+          <button class="btn btn-ghost" onclick="generateKey('enc-text-key')" title="Generate key">⚙</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label class="lbl">Mode Operasi</label>
+        <div class="mode-pills">
+          <div class="mode-pill sel" data-mode="CBC">CBC</div>
+          <div class="mode-pill"     data-mode="CTR">CTR</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plaintext -->
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> PLAINTEXT INPUT</div>
+      <div class="fld">
+        <label class="lbl">Teks yang akan dienkripsi <span>(Ctrl+Enter = encrypt)</span></label>
+        <textarea id="enc-text-input" placeholder="Masukkan teks di sini...&#10;&#10;Contoh: Pesan rahasia yang perlu dilindungi."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Encrypt Button -->
+  <button class="btn btn-primary" id="enc-text-btn" onclick="encryptText()">
+    <span class="spinner"></span>
+    <span class="btn-label">🔒&nbsp; ENKRIPSI TEXT</span>
+  </button>
+
+  <div class="status-msg" id="enc-text-status"></div>
+
+  <!-- Output -->
+  <div class="output-sec" id="enc-text-out">
+    <div class="output-card reveal">
+      <div class="out-label" id="enc-text-out-iv-label">IV (CBC)</div>
+      <div class="out-row">
+        <textarea id="enc-text-out-iv" rows="1" readonly style="min-height:40px;resize:none"></textarea>
+        <button class="copy-btn" onclick="copyText(document.getElementById('enc-text-out-iv').value)" title="Salin IV">📋</button>
+      </div>
+
+      <div class="out-label" style="margin-top:10px">Ciphertext (Hex)</div>
+      <div class="out-row">
+        <textarea id="enc-text-out-ct" rows="4" readonly></textarea>
+        <button class="copy-btn" onclick="copyText(document.getElementById('enc-text-out-ct').value)" title="Salin">📋</button>
+      </div>
+
+      <div class="stats-row" id="enc-text-out-stats"></div>
+
+      <div class="action-row">
+        <button class="btn btn-ghost" onclick="downloadEncResult()">💾 Download .cf</button>
+        <button class="btn btn-ghost" onclick="pasteToDecrypt('text')">➡ Ke Dekripsi</button>
+      </div>
+      <div class="out-note">💡 File .cf = JSON berisi semua metadata + ciphertext → siap untuk dekripsi</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB: FILE ENCRYPT
+═══════════════════════════════════════════ -->
+<div class="panel" id="panel-file">
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> KUNCI ENKRIPSI</div>
+      <div class="fld">
+        <label class="lbl">Master Key <span>(hex atau string)</span></label>
+        <div class="key-row">
+          <input type="password" id="enc-file-key" autocomplete="off">
+          <button class="btn btn-ghost" onclick="toggleKeyVisibility('enc-file-key','ev-f')" id="ev-f">👁</button>
+          <button class="btn btn-ghost" onclick="generateKey('enc-file-key')">⚙</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label class="lbl">Mode Operasi</label>
+        <div class="mode-pills">
+          <div class="mode-pill sel" data-mode="CBC">CBC</div>
+          <div class="mode-pill"     data-mode="CTR">CTR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> FILE INPUT (.txt)</div>
+      <div class="dropzone" id="dz-file">
+        <input type="file" id="fi-file" accept=".txt,text/plain">
+        <div class="dz-icon">📄</div>
+        <div class="dz-text">Klik atau drag &amp; drop file <strong>.txt</strong> di sini</div>
+        <div class="dz-name" id="fn-file"></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="enc-file-btn" onclick="encryptFile()">
+    <span class="spinner"></span>
+    <span class="btn-label">🔒&nbsp; ENKRIPSI FILE</span>
+  </button>
+
+  <div class="status-msg" id="enc-file-status"></div>
+
+  <div class="output-sec" id="enc-file-out">
+    <div class="output-card reveal">
+      <div class="out-label" id="enc-file-out-iv-label">IV (CBC)</div>
+      <div class="out-row">
+        <textarea id="enc-file-out-iv" rows="1" readonly style="min-height:40px;resize:none"></textarea>
+        <button class="copy-btn" onclick="copyText(document.getElementById('enc-file-out-iv').value)">📋</button>
+      </div>
+      <div class="out-label" style="margin-top:10px">Ciphertext (Hex)</div>
+      <div class="out-row">
+        <textarea id="enc-file-out-ct" rows="4" readonly></textarea>
+        <button class="copy-btn" onclick="copyText(document.getElementById('enc-file-out-ct').value)">📋</button>
+      </div>
+      <div class="stats-row" id="enc-file-out-stats"></div>
+      <div class="action-row">
+        <button class="btn btn-ghost" onclick="downloadEncResult()">💾 Download .cf</button>
+        <button class="btn btn-ghost" onclick="pasteToDecrypt('file')">➡ Ke Dekripsi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB: IMAGE ENCRYPT
+═══════════════════════════════════════════ -->
+<div class="panel" id="panel-image">
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> KUNCI ENKRIPSI</div>
+      <div class="fld">
+        <label class="lbl">Master Key <span>(hex atau string)</span></label>
+        <div class="key-row">
+          <input type="password" id="enc-img-key" autocomplete="off">
+          <button class="btn btn-ghost" onclick="toggleKeyVisibility('enc-img-key','ev-i')" id="ev-i">👁</button>
+          <button class="btn btn-ghost" onclick="generateKey('enc-img-key')">⚙</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label class="lbl">Mode Operasi</label>
+        <div class="mode-pills">
+          <div class="mode-pill sel" data-mode="CBC">CBC</div>
+          <div class="mode-pill"     data-mode="CTR">CTR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> GAMBAR INPUT</div>
+      <div class="dropzone" id="dz-img">
+        <input type="file" id="fi-img" accept="image/*">
+        <div class="dz-icon">🖼</div>
+        <div class="dz-text">Klik atau drag &amp; drop <strong>PNG / JPG / GIF / BMP / WebP</strong></div>
+        <div class="dz-name" id="fn-img"></div>
+      </div>
+      <img class="img-preview" id="img-prev" alt="Preview">
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="enc-img-btn" onclick="encryptImage()">
+    <span class="spinner"></span>
+    <span class="btn-label">🔒&nbsp; ENKRIPSI GAMBAR</span>
+  </button>
+
+  <div class="status-msg" id="enc-img-status"></div>
+
+  <div class="output-sec" id="enc-img-out">
+    <div class="output-card reveal">
+      <div class="out-label" id="enc-img-out-iv-label">IV (CBC)</div>
+      <div class="out-row">
+        <textarea id="enc-img-out-iv" rows="1" readonly style="min-height:40px;resize:none"></textarea>
+        <button class="copy-btn" onclick="copyText(document.getElementById('enc-img-out-iv').value)">📋</button>
+      </div>
+      <div class="out-label" style="margin-top:10px">Ciphertext (Hex)</div>
+      <div class="out-row">
+        <textarea id="enc-img-out-ct" rows="4" readonly></textarea>
+        <button class="copy-btn" onclick="copyText(document.getElementById('enc-img-out-ct').value)">📋</button>
+      </div>
+      <div class="stats-row" id="enc-img-out-stats"></div>
+      <div class="action-row">
+        <button class="btn btn-ghost" onclick="downloadEncResult()">💾 Download .cf</button>
+        <button class="btn btn-ghost" onclick="pasteToDecrypt('image')">➡ Ke Dekripsi</button>
+      </div>
+      <div class="out-note">💡 Klik "➡ Ke Dekripsi" untuk auto-fill form dekripsi, lalu klik dekripsi untuk memulihkan gambar</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB: DECRYPT
+═══════════════════════════════════════════ -->
+<div class="panel" id="panel-decrypt">
+
+  <div class="grid-2">
+    <!-- Key + Mode -->
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> KUNCI &amp; MODE</div>
+      <div class="fld">
+        <label class="lbl">Master Key <span>(sama seperti saat enkripsi)</span></label>
+        <div class="key-row">
+          <input type="password" id="dec-key" autocomplete="off">
+          <button class="btn btn-ghost" onclick="toggleKeyVisibility('dec-key','ev-d')" id="ev-d">👁</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label class="lbl">Mode Operasi</label>
+        <div class="mode-pills">
+          <div class="mode-pill sel" data-mode="CBC">CBC</div>
+          <div class="mode-pill"     data-mode="CTR">CTR</div>
+        </div>
+      </div>
+      <div class="fld">
+        <label class="lbl">IV (CBC) / Nonce (CTR) <span>— dari hasil enkripsi</span></label>
+        <input type="text" id="dec-iv" placeholder="Paste IV atau Nonce di sini (hex)" class="mono">
+      </div>
+    </div>
+
+    <!-- Output config -->
+    <div class="card">
+      <div class="card-head"><div class="card-head-dot"></div> KONFIGURASI OUTPUT</div>
+      <div class="fld">
+        <label class="lbl">Tipe Output</label>
+        <select id="dec-out-type">
+          <option value="text">Teks (UTF-8)</option>
+          <option value="file">File Binary</option>
+          <option value="image">Gambar</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label class="lbl">MIME Type <span>(untuk file/gambar)</span></label>
+        <input type="text" id="dec-mime" placeholder="text/plain · image/png · image/jpeg">
+      </div>
+    </div>
+  </div>
+
+  <!-- Ciphertext -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-dot"></div> CIPHERTEXT (HEX)</div>
+    <textarea id="dec-ct" style="min-height:100px" placeholder="Paste ciphertext hex di sini...&#10;&#10;Atau gunakan tombol '➡ Ke Dekripsi' dari tab enkripsi untuk auto-fill."></textarea>
+  </div>
+
+  <button class="btn btn-primary" id="dec-btn" onclick="decryptData()">
+    <span class="spinner"></span>
+    <span class="btn-label">🔓&nbsp; DEKRIPSI SEKARANG</span>
+  </button>
+
+  <div class="status-msg" id="dec-status"></div>
+
+  <!-- Output -->
+  <div class="output-sec" id="dec-out">
+    <div class="output-card reveal">
+
+      <!-- Text result -->
+      <div id="dec-out-txt">
+        <div class="out-label">Plaintext Hasil Dekripsi</div>
+        <div class="out-row">
+          <textarea id="dec-out-txt-val" rows="6" readonly></textarea>
+          <button class="copy-btn" onclick="copyText(document.getElementById('dec-out-txt-val').value)">📋</button>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-ghost" onclick="downloadDecResult()">💾 Download .txt</button>
+        </div>
+      </div>
+
+      <!-- Image result -->
+      <div id="dec-out-img" style="display:none">
+        <div class="out-label">Gambar Hasil Dekripsi</div>
+        <div class="img-out-wrap">
+          <img id="dec-out-img-el" class="img-out" alt="Decrypted Image">
+        </div>
+        <div class="action-row" style="justify-content:center;margin-top:10px">
+          <button class="btn btn-ghost" onclick="downloadDecImage()">💾 Download Gambar</button>
+        </div>
+      </div>
+
+      <!-- File result -->
+      <div id="dec-out-file" style="display:none">
+        <div class="out-label">File Hasil Dekripsi</div>
+        <div class="status-msg info" id="dec-out-file-info" style="display:block">Siap diunduh</div>
+        <div class="action-row">
+          <button class="btn btn-ghost" onclick="downloadDecResult()">💾 Download File</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB: DOCS
+═══════════════════════════════════════════ -->
+<div class="panel" id="panel-docs">
+  <div class="card">
+
+    <div class="doc-section">
+      <div class="doc-h2">🔬 Deskripsi Algoritma</div>
+      <p class="doc-p">
+        <span class="doc-strong">CipherForge v1.0</span> adalah implementasi kustom block cipher berbasis
+        <span class="doc-strong">Feistel Network</span>, dibangun dari nol menggunakan Python murni tanpa
+        library kriptografi eksternal. Backend menggunakan Flask untuk API, frontend menggunakan HTML/CSS/JS vanilla.
+      </p>
+      <table class="spec-table" style="margin-top:12px">
+        <tr><td>Nama Algoritma</td><td>CipherForge v1.0</td></tr>
+        <tr><td>Arsitektur</td><td>Feistel Network</td></tr>
+        <tr><td>Block Size</td><td>64-bit (8 byte): L=32bit, R=32bit</td></tr>
+        <tr><td>Key Size</td><td>128-bit (16 byte)</td></tr>
+        <tr><td>Jumlah Ronde</td><td>16 ronde</td></tr>
+        <tr><td>Mode Operasi</td><td>CBC (Cipher Block Chaining) &amp; CTR (Counter Mode)</td></tr>
+        <tr><td>Padding</td><td>PKCS7 (untuk CBC); tanpa padding (CTR)</td></tr>
+        <tr><td>Backend</td><td>Flask (Python)</td></tr>
+        <tr><td>Frontend</td><td>HTML5 + CSS3 + Vanilla JavaScript</td></tr>
+        <tr><td>Input</td><td>Teks langsung · File .txt · Gambar (PNG/JPG/GIF/BMP/WebP)</td></tr>
+        <tr><td>Dependencies Kripto</td><td>ZERO — hanya Python standard library</td></tr>
+      </table>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="doc-section">
+      <div class="doc-h2">🧩 4 Fungsi Kriptografi Dasar</div>
+
+      <div class="fn-card">
+        <div class="fn-name">① XOR — Operasi Bitwise XOR</div>
+        <div class="fn-desc">
+          Operasi XOR bitwise antara data 32-bit dan sub-key. Digunakan pada awal setiap
+          round function untuk mencampurkan kunci ke dalam data. Self-inverse: XOR dua kali
+          dengan kunci yang sama menghasilkan nilai asli. Properti: linear, fast, key-mixing dasar.
+        </div>
+      </div>
+
+      <div class="fn-card">
+        <div class="fn-name">② S-Box Substitution — Substitusi Non-Linear 256-Entry</div>
+        <div class="fn-desc">
+          Setiap byte dalam 32-bit word disubstitusi menggunakan tabel 256 entry (8-bit → 8-bit).
+          S-Box dibangun deterministik menggunakan transformasi GF non-linear. Memberikan properti
+          <strong>confusion</strong> — menghilangkan korelasi statistik antara plaintext dan ciphertext.
+          Invers S-Box dihitung otomatis saat inisialisasi.
+        </div>
+      </div>
+
+      <div class="fn-card">
+        <div class="fn-name">③ P-Box Permutation — Permutasi Posisi Bit 32-Bit</div>
+        <div class="fn-desc">
+          Setiap bit dalam 32-bit word dipindahkan ke posisi baru sesuai P-Box 32-entry.
+          Pola P-Box: interleave columnar — bit 0,4,8,12,... dikelompokkan.
+          Memberikan properti <strong>diffusion</strong> — satu bit input mempengaruhi banyak bit output.
+          Invers P-Box dihitung otomatis.
+        </div>
+      </div>
+
+      <div class="fn-card">
+        <div class="fn-name">④ Bit Rotation — Rotasi Kiri 32-Bit</div>
+        <div class="fn-desc">
+          Rotasi kiri (circular left shift) 32-bit sebanyak <em>shift</em> posisi yang bergantung
+          pada nomor ronde (shift = (round % 7) + 3, range 3..9). Mixing: mendistribusikan bit
+          tanpa kehilangan informasi. Invers menggunakan rotasi kanan dengan shift yang sama.
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="doc-section">
+      <div class="doc-h2">⚙ Round Function &amp; Feistel Structure</div>
+      <div class="code-block">F(half, sub_key, r) = PBox( SBox( RotateLeft( XOR(half, sub_key), shift(r) ) ) )
+
+Feistel Round (r = 0..15):
+  L[r+1] = R[r]
+  R[r+1] = L[r] XOR F(R[r], sub_key[r], r)
+
+Dekripsi (urutan sub-key dibalik, r = 15..0):
+  R[r]   = L[r+1]
+  L[r]   = R[r+1] XOR F(L[r+1], sub_key[r], r)</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="doc-section">
+      <div class="doc-h2">🗝 Key Schedule</div>
+      <div class="code-block">Master Key (128-bit) → W[0..3] (4 × 32-bit words)
+
+Untuk setiap ronde r = 0..15:
+  idx      = r % 4
+  w        = RotateLeft(W[idx], (r%8)+1)
+  w        = SBox(w)
+  w        = w XOR RC[r]          ← Round Constant (derived from π)
+  W[idx]   = W[idx] XOR W[(idx+1)%4] XOR w
+  RK[r]    = W[idx]</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="doc-section">
+      <div class="doc-h2">🔗 Mode Operasi</div>
+
+      <p class="doc-p"><span class="doc-strong">CBC — Cipher Block Chaining:</span></p>
+      <div class="code-block">Enkripsi:  C[i] = E_K( P[i] XOR C[i-1] )    ; C[-1] = IV (random 8 byte)
+Dekripsi:  P[i] = D_K( C[i] ) XOR C[i-1]    ; C[-1] = IV
+Padding  : PKCS7 (blok terakhir)</div>
+
+      <p class="doc-p" style="margin-top:12px"><span class="doc-strong">CTR — Counter Mode:</span></p>
+      <div class="code-block">Keystream[i] = E_K( Nonce || Counter[i] )    ; Nonce = random 4 byte
+Enkripsi   : C[i] = P[i] XOR Keystream[i]
+Dekripsi   : P[i] = C[i] XOR Keystream[i]    (identik dengan enkripsi)
+Padding    : Tidak diperlukan (stream cipher)</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="doc-section">
+      <div class="doc-h2">📡 API Endpoints</div>
+      <table class="spec-table">
+        <tr><td>POST /api/encrypt</td><td>Enkripsi text/file/image → JSON + ciphertext</td></tr>
+        <tr><td>POST /api/decrypt</td><td>Dekripsi ciphertext → plaintext/file/image</td></tr>
+        <tr><td>POST /api/generate-key</td><td>Generate random key 128-bit (hex)</td></tr>
+        <tr><td>GET  /</td><td>Serve halaman utama</td></tr>
+      </table>
+    </div>
+
+
+  </div>
+</div><!-- /panel-docs -->
+
+</div><!-- /shell -->
+
+<footer>
+  CipherForge v1.0 &nbsp;·&nbsp; Custom Feistel Network Block Cipher &nbsp;·&nbsp; Flask + Python &nbsp;·&nbsp; Zero Crypto Dependencies
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
